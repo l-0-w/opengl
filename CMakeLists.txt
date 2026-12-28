@@ -10,6 +10,9 @@ set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# Dependências estáticas: o executável não precisa levar DLLs junto
+set(BUILD_SHARED_LIBS OFF)
+
 # 2. Find/Download Dependencies
 # OpenGL vem direto do Sistema Operacional
 find_package(OpenGL REQUIRED)
@@ -49,10 +52,13 @@ file(GLOB_RECURSE ENGINE_SOURCES
 FetchContent_Declare(
   assimp
   GIT_REPOSITORY https://github.com/assimp/assimp.git
-  GIT_TAG        master
+  GIT_TAG        v6.0.6
+  GIT_SHALLOW    TRUE
 )
 
 set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_INSTALL OFF CACHE BOOL "" FORCE)
 set(ASSIMP_BUILD_ZLIB ON CACHE BOOL "Build zlib from source" FORCE)
 set(ASSIMP_BUILD_MINIZIP ON CACHE BOOL "Build minizip from source" FORCE)
 
@@ -108,7 +114,19 @@ add_executable(${PROJECT_NAME}
 )
 
 target_compile_definitions(opengl_engine PRIVATE
-    RESOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/res/"
+    RESOURCE_DIR="res/"
+)
+
+# RESOURCE_DIR é relativo: copia res/ para junto do executável a cada compilação
+add_custom_target(copy_resources ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/res" "$<TARGET_FILE_DIR:${PROJECT_NAME}>/res"
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE opengl_engine)
+
+if(MINGW)
+    # stdc++exp: std::print no Windows; -static: não depender das DLLs do MinGW
+    target_link_libraries(opengl_engine PUBLIC stdc++exp)
+    target_link_options(${PROJECT_NAME} PRIVATE -static)
+endif()

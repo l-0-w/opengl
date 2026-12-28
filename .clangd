@@ -1,0 +1,3 @@
+# O iniciar.cmd gera build/compile_commands.json, com os caminhos do WSL.
+CompileFlags:
+  CompilationDatabase: build
