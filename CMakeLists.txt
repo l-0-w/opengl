@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(opengl
+project(Envy
     VERSION 1.0
     LANGUAGES C CXX
 )
@@ -44,9 +44,20 @@ FetchContent_MakeAvailable(glm)
 # 3. Automatic File Discovery (Pegar APENAS os arquivos da ENGINE)
 file(GLOB_RECURSE ENGINE_SOURCES
     CONFIGURE_DEPENDS
-    "src/ENGINE/*.cpp"
-    "src/ENGINE/*.hpp"
-    "src/ENGINE/*.h"
+    "src/internal/Envy/ENGINE/*.cpp"
+    "src/internal/Envy/ENGINE/*.hpp"
+    "src/internal/Envy/ENGINE/*.h"
+)
+
+
+file(GLOB_RECURSE APP_SOURCES
+    CONFIGURE_DEPENDS
+    "src/public/Envy/*.cpp"
+    "src/public/Envy/*.hpp"
+    "src/public/Envy/*.h"
+    "src/internal/Envy/APP/*.cpp"
+    "src/internal/Envy/APP/*.hpp"
+    "src/internal/Envy/APP/*.h"
 )
 
 FetchContent_Declare(
@@ -64,69 +75,52 @@ set(ASSIMP_BUILD_MINIZIP ON CACHE BOOL "Build minizip from source" FORCE)
 
 FetchContent_MakeAvailable(assimp)
 
-
 # =======================================================
 # 4. CRIAR A BIBLIOTECA ESTÁTICA
 # =======================================================
-add_library(opengl_engine STATIC
+add_library(EnvyEngine STATIC
     ${ENGINE_SOURCES}
+    ${APP_SOURCES}
     lib/GLAD/glad.c
-        src/APP/Color.cpp
-        src/APP/Color.h
-        src/APP/World.h
-        src/APP/EventQueue.h
 )
 
 # PUBLIC: Torna os diretórios de include disponíveis para outros projetos
-target_include_directories(opengl_engine PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
+target_include_directories(EnvyEngine PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/public>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/lib/GLAD>
 )
 
-target_compile_definitions(opengl_engine PUBLIC GLFW_INCLUDE_NONE)
+target_compile_definitions(EnvyEngine PUBLIC GLFW_INCLUDE_NONE)
 
 # PUBLIC: Todos que usarem 'opengl_engine' também herdarão glfw, OpenGL e glm automaticamente!
-target_link_libraries(opengl_engine PUBLIC
+target_link_libraries(EnvyEngine PUBLIC
     glfw
     OpenGL::GL
     glm::glm
 )
-target_link_libraries(opengl_engine PUBLIC assimp)
+target_link_libraries(EnvyEngine PRIVATE assimp)
 
 
 if(NOT WIN32)
     find_package(Threads REQUIRED)
-    target_link_libraries(opengl_engine PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+    target_link_libraries(EnvyEngine PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 endif()
 
-# =======================================================
-# 5. MANTER O EXECUTÁVEL DE TESTES (SANDBOX) FUNCIONANDO
-# =======================================================
-add_executable(${PROJECT_NAME}
-    src/main.cpp
-        src/APP/AppBuilder.cpp
-        src/APP/AppBuilder.h
-        src/APP/Commands.h
-        src/APP/Color.cpp
-        src/APP/Color.h
-        src/APP/World.h
-        src/APP/EventQueue.h
-)
-
-target_compile_definitions(opengl_engine PRIVATE
-    RESOURCE_DIR="res/"
-)
-
-# RESOURCE_DIR é relativo: copia res/ para junto do executável a cada compilação
-add_custom_target(copy_resources ALL
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/res" "$<TARGET_FILE_DIR:${PROJECT_NAME}>/res"
-)
-
-target_link_libraries(${PROJECT_NAME} PRIVATE opengl_engine)
 
 if(MINGW)
-    # stdc++exp: std::print no Windows; -static: não depender das DLLs do MinGW
-    target_link_libraries(opengl_engine PUBLIC stdc++exp)
-    target_link_options(${PROJECT_NAME} PRIVATE -static)
+    target_link_libraries(EnvyEngine PUBLIC stdc++exp)
+endif()
+
+target_compile_definitions(EnvyEngine PUBLIC
+    RESOURCE_DIR="res/"
+)
+# =======================================================
+# 5. TESTES
+# =======================================================
+
+option(ENVY_BUILD_TESTS "Compila os testes da engine" ${PROJECT_IS_TOP_LEVEL})
+
+if(ENVY_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif()
