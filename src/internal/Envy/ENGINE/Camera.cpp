@@ -4,12 +4,19 @@
 #include "glm/geometric.hpp"
 #include "glm/matrix.hpp"
 
+// #include "../Math/Vec.hpp"
+// #include "../Math/Geometria.hpp"
+
 void Camera::update()
 {
     this->cameraTarget = cameraPos + cameraFront;
 
     glm::vec3 wordlUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
+
+    // Envy::Math::Vec3 worldUp = Envy::Math::Vec3(0.0f, 1.0f, 0.0f);
+    // auto cameraDirect = Envy::Math::normalize(worldUp);
+    
     this->cameraDirection = glm::normalize(this->cameraPos - this->cameraTarget);
     this->cameraRigth = glm::normalize(glm::cross(wordlUp, this->cameraDirection));
     this->cameraUp = glm::cross(this->cameraDirection, this->cameraRigth);
